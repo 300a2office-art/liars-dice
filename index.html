@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>連線吹牛骰子 🎲</title>
+<meta name="description" content="跟朋友連線玩吹牛骰子：開房、喊價、抓吹牛，累積積分排行榜。">
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#1b0f33; --bg2:#2a1454; --card:#2e1a5e; --card2:#3a2270;
+    --gold:#f5c542; --gold2:#ffe08a; --text:#fff8e7; --muted:#c9b8f2;
+    --red:#ff5470; --green:#3ddc97; --line:rgba(245,197,66,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    color:var(--text); min-height:100dvh;
+    background:
+      radial-gradient(900px 500px at 50% -10%, #5b2ea6 0%, transparent 60%),
+      radial-gradient(700px 420px at 90% 110%, #7a1f5c 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg2), var(--bg) 55%);
+    padding:16px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px; margin:0 auto;}
+  header{text-align:center; margin:6px 0 14px;}
+  h1{margin:0; font-size:34px; letter-spacing:2px;
+     background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#c98f12);
+     -webkit-background-clip:text; background-clip:text; color:transparent;
+     text-shadow:0 2px 18px rgba(245,197,66,.15);}
+  .subtitle{color:var(--muted); margin-top:4px; font-size:14px;}
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 16px; margin:14px 0;
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .card h2{margin:0 0 12px; font-size:19px; color:var(--gold2);}
+  label{display:block; font-size:14px; color:var(--muted); margin:12px 0 6px;}
+  input[type=text]{
+    width:100%; font-size:20px; padding:14px; border-radius:14px;
+    border:2px solid var(--line); background:rgba(0,0,0,.3); color:var(--text);
+    outline:none;
+  }
+  input[type=text]:focus{border-color:var(--gold);}
+  input.room-code{text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:700;}
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:16px;
+    font-size:19px; font-weight:800; padding:16px 18px; width:100%;
+    transition:transform .06s, filter .15s;
+  }
+  button:active{transform:scale(.98);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#d99a16); color:#3a2403;
+    box-shadow:0 6px 18px rgba(245,197,66,.35);}
+  .btn-purple{background:linear-gradient(180deg,#7b4bd6,#5b2ea6); color:#fff;
+    box-shadow:0 6px 18px rgba(91,46,166,.5);}
+  .btn-red{background:linear-gradient(180deg,#ff7a92,var(--red) 55%,#d81b45); color:#fff;
+    box-shadow:0 6px 18px rgba(255,84,112,.4); font-size:22px;}
+  .btn-ghost{background:rgba(255,255,255,.07); color:var(--muted);
+    border:1px solid rgba(255,255,255,.18); font-size:15px; padding:12px;}
+  .btn-row{display:flex; gap:10px; margin-top:12px;}
+  .btn-row button{flex:1;}
+  .seg{display:flex; gap:10px;}
+  .seg button{flex:1; background:rgba(0,0,0,.3); color:var(--muted);
+    border:2px solid var(--line); font-size:17px; padding:13px 6px;}
+  .seg button.on{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#3a2403; border-color:var(--gold);}
+  .toggle{display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:14px;
+    padding:13px 14px; margin-top:12px; font-size:16px;}
+  .toggle small{display:block; color:var(--muted); font-size:13px; margin-top:2px;}
+  .switch{position:relative; width:60px; height:34px; flex:0 0 auto;}
+  .switch input{opacity:0; width:100%; height:100%; position:absolute; margin:0; cursor:pointer; z-index:2;}
+  .switch .track{position:absolute; inset:0; border-radius:999px; background:#4a3577; transition:.2s;}
+  .switch .track::after{content:""; position:absolute; top:4px; left:4px; width:26px; height:26px;
+    border-radius:50%; background:#fff; transition:.2s;}
+  .switch input:checked + .track{background:var(--gold);}
+  .switch input:checked + .track::after{left:30px;}
+  .warn{background:rgba(255,84,112,.15); border:1px solid var(--red); color:#ffd7de;
+    border-radius:14px; padding:13px 14px; font-size:15px; line-height:1.6;}
+  .notice{background:rgba(245,197,66,.13); border:1px solid var(--line); color:var(--gold2);
+    border-radius:14px; padding:12px 14px; font-size:16px; line-height:1.55; text-align:center;}
+  .zhai{background:rgba(255,84,112,.18); border:1px solid var(--red); color:#ffe3e9;
+    border-radius:14px; padding:11px 14px; font-size:17px; font-weight:800; text-align:center; margin-top:10px;}
+  .room-head{text-align:center;}
+  .room-code-big{font-size:44px; font-weight:900; letter-spacing:10px; color:var(--gold2);
+    margin:2px 0 4px; text-indent:10px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px;}
+  .badge{background:rgba(0,0,0,.3); border:1px solid var(--line); color:var(--muted);
+    border-radius:999px; padding:5px 12px; font-size:13px;}
+  .player{display:flex; align-items:center; gap:10px; padding:11px 12px; margin:8px 0;
+    background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.09); border-radius:14px;}
+  .player.turn{border-color:var(--gold); background:rgba(245,197,66,.14);
+    box-shadow:0 0 0 1px var(--gold), 0 0 18px rgba(245,197,66,.25);}
+  .player .avatar{width:42px; height:42px; flex:0 0 auto; border-radius:50%;
+    background:linear-gradient(135deg,#7b4bd6,#c2185b); display:flex; align-items:center;
+    justify-content:center; font-size:20px; font-weight:800; color:#fff;}
+  .player .who{flex:1; min-width:0;}
+  .player .name{font-size:17px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .player .meta{font-size:13px; color:var(--muted); margin-top:1px;}
+  .player .score{font-size:20px; font-weight:900; color:var(--gold2); text-align:right;}
+  .player .score small{display:block; font-size:11px; color:var(--muted); font-weight:400;}
+  .kick{width:auto; padding:8px 11px; font-size:14px; border-radius:10px;
+    background:rgba(255,84,112,.16); color:#ffb3c1; border:1px solid rgba(255,84,112,.5);}
+  .dice-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:10px 0;}
+  .die{width:62px; height:62px; border-radius:14px; position:relative; flex:0 0 auto;
+    background:linear-gradient(145deg,#ffffff,#e8e2f5);
+    box-shadow:0 5px 14px rgba(0,0,0,.45), inset 0 0 0 2px rgba(91,46,166,.18);}
+  .die.small{width:40px; height:40px; border-radius:10px;}
+  .die .pip{position:absolute; width:22%; height:22%; border-radius:50%;
+    background:#2a1454; transform:translate(-50%,-50%);}
+  .die.red .pip{background:#d81b45;}
+  .die.gold-die{background:linear-gradient(145deg,#ffe9a8,#f5c542);}
+  .my-dice-label{text-align:center; color:var(--muted); font-size:14px;}
+  .bid-banner{text-align:center; padding:6px 0 2px;}
+  .bid-banner .big{font-size:40px; font-weight:900; color:var(--gold2); line-height:1.15;}
+  .bid-banner .who{color:var(--muted); font-size:15px;}
+  .turn-hint{text-align:center; font-size:18px; font-weight:800; margin-top:8px;}
+  .turn-hint.mine{color:var(--green);}
+  .qty-ctrl{display:flex; align-items:center; gap:12px; justify-content:center; margin:6px 0;}
+  .qty-ctrl button{width:64px; height:64px; font-size:32px; border-radius:50%;
+    background:linear-gradient(180deg,#7b4bd6,#5b2ea6); color:#fff; padding:0;}
+  .qty-num{font-size:52px; font-weight:900; min-width:84px; text-align:center; color:var(--gold2);}
+  .face-pick{display:flex; gap:8px; justify-content:center; flex-wrap:wrap;}
+  .face-pick .die{cursor:pointer; opacity:.55; border:3px solid transparent;}
+  .face-pick .die.on{opacity:1; border-color:var(--gold);
+    box-shadow:0 0 0 2px var(--gold), 0 6px 16px rgba(245,197,66,.45);}
+  .legal-hint{text-align:center; font-size:15px; min-height:22px; margin:10px 0 2px;}
+  .legal-hint.ok{color:var(--green);}
+  .legal-hint.bad{color:#ffb3c1;}
+  .history{max-height:190px; overflow-y:auto; font-size:15px; line-height:1.9;}
+  .history div{border-bottom:1px dashed rgba(255,255,255,.09); padding:2px 2px;}
+  .history .latest{color:var(--gold2); font-weight:800;}
+  table.board{width:100%; border-collapse:collapse; font-size:15px;}
+  table.board th{color:var(--muted); font-weight:600; text-align:right; padding:7px 6px;
+    border-bottom:1px solid var(--line); font-size:13px;}
+  table.board th:first-child, table.board td:first-child{text-align:left;}
+  table.board td{padding:8px 6px; text-align:right; border-bottom:1px solid rgba(255,255,255,.07);}
+  table.board td.pts{color:var(--gold2); font-weight:900; font-size:17px;}
+  .reveal-player{display:flex; align-items:center; gap:10px; padding:9px 4px;
+    border-bottom:1px dashed rgba(255,255,255,.1);}
+  .reveal-player .name{flex:0 0 84px; font-weight:800; font-size:15px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .reveal-player .dice-row{margin:0; justify-content:flex-start; gap:6px;}
+  .result-big{text-align:center; font-size:21px; font-weight:900; line-height:1.6;}
+  .result-big .win{color:var(--green);}
+  .result-big .lose{color:#ffb3c1;}
+  .muted{color:var(--muted); font-size:14px; line-height:1.7;}
+  .center{text-align:center;}
+  .hidden{display:none !important;}
+  #toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px); background:#120826; color:#ffe3e9;
+    border:1px solid var(--red); border-radius:14px; padding:13px 18px; font-size:16px;
+    max-width:92vw; text-align:center; opacity:0; pointer-events:none; transition:.25s; z-index:50;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .rules li{margin:7px 0; line-height:1.65;}
+  .rules{padding-left:22px; margin:6px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎲 吹牛骰子</h1>
+    <div class="subtitle">連線開房・喊價・抓吹牛・累積積分</div>
+  </header>
+
+  <div id="backendWarn" class="warn hidden">
+    ⚠️ 後端尚未設定：請先部署 Apps Script，再把網址填進 <b>config.js</b> 的
+    <code>API_URL</code>（或用 <code>?api=網址</code> 參數開啟本頁測試）。
+    設定完成前無法開房遊玩。
+  </div>
+
+  <!-- ============ 入口 ============ -->
+  <section id="entryView">
+    <div class="card">
+      <h2>👋 你是誰？</h2>
+      <label for="nickname">暱稱（成績會依暱稱累積，固定用同一個最好）</label>
+      <input type="text" id="nickname" maxlength="12" placeholder="例如：阿明" autocomplete="nickname">
+
+      <label>每人骰子顆數（開房時決定）</label>
+      <div class="seg" id="diceSeg">
+        <button type="button" data-dice="3">3 顆</button>
+        <button type="button" data-dice="5" class="on">5 顆</button>
+      </div>
+
+      <div class="toggle">
+        <div>1 點萬用
+          <small>開：1 可當任何點數；有人喊 1 點就變「齋」，1 不再萬用</small>
+        </div>
+        <span class="switch"><input type="checkbox" id="wildOnes" checked><span class="track"></span></span>
+      </div>
+
+      <div class="btn-row"><button class="btn-gold" id="createBtn">🏠 開新房間</button></div>
+
+      <label for="joinCode">或輸入朋友給的房號加入</label>
+      <input type="text" id="joinCode" class="room-code" maxlength="6" placeholder="房號"
+             autocapitalize="characters" autocomplete="off">
+      <div class="btn-row"><button class="btn-purple" id="joinBtn">🚪 加入房間</button></div>
+    </div>
+
+    <div class="card">
+      <h2>🏆 累積成績榜</h2>
+      <div id="entryBoard"><p class="muted center">載入中…</p></div>
+      <div class="btn-row"><button class="btn-ghost" id="refreshBoardBtn">重新整理排行榜</button></div>
+    </div>
+
+    <div class="card">
+      <h2>📖 玩法</h2>
+      <ul class="rules muted">
+        <li>2–8 人，每人 5 顆骰子（開房可選 3 顆），只看得到自己的骰子。</li>
+        <li>輪流喊「全場有幾個幾點」：數量增加（點數任意）或數量相同點數加大；第一喊至少 2 個。</li>
+        <li>1 點萬用；有人喊 1 點，本局變「齋」，1 不再萬用。</li>
+        <li>不相信上一手就按「開！」：實際數量夠 → 喊價者勝；不夠 → 抓到吹牛，喊價者輸。</li>
+        <li>勝者 +2 分、敗者 -1 分，下一局由敗者先喊。成績跨房累積在排行榜。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 房間 ============ -->
+  <section id="roomView" class="hidden">
+    <div class="card room-head">
+      <div class="muted">房號（分享給朋友加入）</div>
+      <div class="room-code-big" id="roomCodeBig">------</div>
+      <div class="badges" id="roomBadges"></div>
+      <div class="btn-row">
+        <button class="btn-purple" id="copyLinkBtn">🔗 複製邀請連結</button>
+        <button class="btn-ghost" id="leaveBtn">離開房間</button>
+      </div>
+    </div>
+
+    <div id="roomMessage" class="notice hidden"></div>
+    <div id="zhaiBanner" class="zhai hidden">⚠️ 齋！本局 1 點不再萬用</div>
+
+    <div class="card" id="playersCard">
+      <h2 id="playersTitle">👥 玩家</h2>
+      <div id="playerList"></div>
+      <div id="hostLobbyControls" class="hidden">
+        <div class="btn-row"><button class="btn-gold" id="startBtn">🎲 開始這一局</button></div>
+        <p class="muted center" id="startHint"></p>
+      </div>
+      <p class="muted center hidden" id="waitHostHint">等房主開始這一局…</p>
+    </div>
+
+    <div class="card hidden" id="gameCard">
+      <h2 id="gameTitle">🎲 遊戲中</h2>
+      <div class="my-dice-label">你的骰子（只有你看得到）</div>
+      <div class="dice-row" id="myDice"></div>
+      <div class="bid-banner" id="bidBanner"></div>
+      <div class="turn-hint" id="turnHint"></div>
+
+      <div id="bidControls" class="hidden">
+        <label class="center">喊數量</label>
+        <div class="qty-ctrl">
+          <button type="button" id="qtyMinus" aria-label="減少數量">−</button>
+          <div class="qty-num" id="qtyNum">2</div>
+          <button type="button" id="qtyPlus" aria-label="增加數量">＋</button>
+        </div>
+        <label class="center">喊點數</label>
+        <div class="face-pick" id="facePick"></div>
+        <div class="legal-hint" id="legalHint"></div>
+        <div class="btn-row"><button class="btn-gold" id="bidBtn">📣 喊價</button></div>
+        <div class="btn-row"><button class="btn-red" id="challengeBtn">🔥 開！抓吹牛</button></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="revealCard">
+      <h2>🃏 開牌結果</h2>
+      <div class="result-big" id="resultBig"></div>
+      <div id="revealList"></div>
+      <div id="hostNextControls" class="hidden">
+        <div class="btn-row"><button class="btn-gold" id="nextBtn">▶️ 下一局</button></div>
+      </div>
+      <p class="muted center hidden" id="waitNextHint">等房主按「下一局」…</p>
+    </div>
+
+    <div class="card hidden" id="historyCard">
+      <h2>📜 喊價紀錄</h2>
+      <div class="history" id="bidHistory"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏅 房內積分榜</h2>
+      <div id="roomBoard"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏆 累積成績榜（跨房）</h2>
+      <div id="roomGlobalBoard"><p class="muted center">載入中…</p></div>
+    </div>
+
+    <div class="card hidden" id="hostDanger">
+      <h2>房主操作</h2>
+      <div class="btn-row"><button class="btn-ghost" id="closeRoomBtn">🛑 關閉房間（所有人離開）</button></div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" role="alert"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------- 設定與狀態
+  var params = new URLSearchParams(location.search);
+  var API_URL = (params.get('api') || window.API_URL || '').trim();
+  var LS_NICK = 'liarsDice.nickname';
+  var LS_SESSION = 'liarsDice.session';
+
+  var session = null;      // { roomId, playerId, token, name }
+  var state = null;        // 後端 publicState
+  var pollTimer = null;
+  var busy = false;
+  var diceChoice = 5;
+  var bidQty = 2;
+  var bidFace = 6;
+  var lastBidKey = '';     // 用來偵測「新的一手」以自動帶入最小合法喊價
+  var lastStatus = '';
+  var toastTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3400);
+  }
+
+  // ---------------------------------------------------------- API
+  function api(data) {
+    if (!API_URL) return Promise.reject(new Error('後端尚未設定（config.js 的 API_URL 是空的）'));
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避免 CORS preflight
+      body: JSON.stringify(data)
+    }).then(function (res) {
+      return res.text();
+    }).then(function (text) {
+      var json;
+      try { json = JSON.parse(text); }
+      catch (e) { throw new Error('後端回應格式錯誤，請確認 Apps Script 部署網址'); }
+      if (!json.ok) throw new Error(json.error || '發生錯誤，請稍後再試');
+      return json;
+    });
+  }
+
+  function authData(action, extra) {
+    var data = { action: action, roomId: session.roomId, playerId: session.playerId, token: session.token };
+    if (extra) for (var k in extra) data[k] = extra[k];
+    return data;
+  }
+
+  function act(action, extra) {
+    if (busy) return Promise.resolve(null);
+    busy = true;
+    return api(authData(action, extra)).then(function (res) {
+      busy = false;
+      if (res && res.state) applyState(res.state);
+      return res;
+    }).catch(function (err) {
+      busy = false;
+      toast(err.message);
+      return null;
+    });
+  }
+
+  // ---------------------------------------------------------- 骰子圖形（CSS 點數）
+  var PIPS = {
+    1: [[50, 50]],
+    2: [[28, 28], [72, 72]],
+    3: [[25, 25], [50, 50], [75, 75]],
+    4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+    5: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
+    6: [[28, 22], [72, 22], [28, 50], [72, 50], [28, 78], [72, 78]]
+  };
+  function dieHtml(face, cls) {
+    var pips = PIPS[face].map(function (p) {
+      return '<span class="pip" style="left:' + p[0] + '%;top:' + p[1] + '%"></span>';
+    }).join('');
+    return '<div class="die ' + (cls || '') + (face === 1 ? ' red' : '') +
+      '" role="img" aria-label="' + face + ' 點">' + pips + '</div>';
+  }
+
+  // ---------------------------------------------------------- 喊價合法性（前端輔助，後端為準）
+  function bidProblem(qty, face) {
+    if (!state) return '尚未進入房間';
+    var prev = state.currentBid;
+    if (!prev) {
+      if (qty < 2) return '第一喊數量至少要 2 個';
+    } else if (!(qty > prev.qty || (qty === prev.qty && face > prev.face))) {
+      return '要比上一手大：數量增加，或數量相同點數加大（上一手 ' + prev.qty + ' 個 ' + prev.face + '）';
+    }
+    if (qty > state.totalDice) return '數量不能超過全場骰子總數 ' + state.totalDice + ' 個';
+    return '';
+  }
+  function minLegalBid() {
+    var prev = state && state.currentBid;
+    if (!prev) return { qty: 2, face: 6 };
+    if (prev.face < 6) return { qty: prev.qty, face: prev.face + 1 };
+    return { qty: Math.min(prev.qty + 1, state.totalDice), face: 2 };
+  }
+
+  // ---------------------------------------------------------- 畫面渲染
+  function boardHtml(list, emptyText) {
+    if (!list || !list.length) return '<p class="muted center">' + esc(emptyText) + '</p>';
+    var rows = list.map(function (p, i) {
+      var medal = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+      return '<tr><td>' + medal + ' ' + esc(p.name) + '</td>' +
+        '<td>' + p.games + '</td><td>' + p.wins + '</td><td>' + p.losses + '</td>' +
+        '<td>' + p.caught + '</td><td class="pts">' + p.score + '</td></tr>';
+    }).join('');
+    return '<table class="board"><thead><tr><th>玩家</th><th>場次</th><th>勝</th>' +
+      '<th>敗</th><th>抓到</th><th>積分</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function loadLeaderboard() {
+    if (!API_URL) {
+      $('entryBoard').innerHTML = '<p class="muted center">後端設定後才會顯示排行榜</p>';
+      return;
+    }
+    api({ action: 'leaderboard' }).then(function (res) {
+      var html = boardHtml(res.leaderboard, '還沒有成績，開一局來當第一名！');
+      $('entryBoard').innerHTML = html;
+      $('roomGlobalBoard').innerHTML = html;
+    }).catch(function (err) {
+      $('entryBoard').innerHTML = '<p class="muted center">排行榜載入失敗：' + esc(err.message) + '</p>';
+    });
+  }
+
+  function applyState(newState) {
+    state = newState;
+    render();
+  }
+
+  function render() {
+    if (!state) return;
+    $('entryView').classList.add('hidden');
+    $('roomView').classList.remove('hidden');
+
+    $('roomCodeBig').textContent = state.roomId;
+    var statusText = { lobby: '大廳等待中', playing: '第 ' + state.round + ' 局進行中',
+      revealed: '第 ' + state.round + ' 局已開牌', closed: '房間已關閉' }[state.status];
+    $('roomBadges').innerHTML =
+      '<span class="badge">' + esc(statusText) + '</span>' +
+      '<span class="badge">每人 ' + state.settings.dicePerPlayer + ' 顆骰子</span>' +
+      '<span class="badge">' + (state.settings.wildOnes ? '1 點萬用' : '1 點不萬用') + '</span>' +
+      '<span class="badge">' + state.players.length + ' / 8 人</span>';
+
+    var msg = $('roomMessage');
+    if (state.message) { msg.textContent = state.message; msg.classList.remove('hidden'); }
+    else msg.classList.add('hidden');
+    $('zhaiBanner').classList.toggle('hidden', !(state.zhai && state.status === 'playing'));
+
+    // 玩家名單
+    $('playersTitle').textContent = '👥 玩家（' + state.players.length + ' 人）';
+    var meIsHost = state.me && state.me.isHost;
+    $('playerList').innerHTML = state.players.map(function (p) {
+      var isTurn = state.status === 'playing' && state.turnPlayerId === p.id;
+      var meta = [];
+      if (p.isHost) meta.push('👑 房主');
+      if (state.me && p.id === state.me.id) meta.push('（你）');
+      if (isTurn) meta.push('⏳ 輪到他');
+      if (state.status === 'playing') meta.push(p.diceCount + ' 顆骰子');
+      var kick = (meIsHost && state.me && p.id !== state.me.id && state.status !== 'closed')
+        ? '<button class="kick" data-kick="' + esc(p.id) + '" data-name="' + esc(p.name) + '">請出</button>' : '';
+      return '<div class="player' + (isTurn ? ' turn' : '') + '">' +
+        '<div class="avatar">' + esc(p.name.charAt(0)) + '</div>' +
+        '<div class="who"><div class="name">' + esc(p.name) + '</div>' +
+        '<div class="meta">' + esc(meta.join('・') || '玩家') + '</div></div>' +
+        '<div class="score">' + p.score + '<small>分</small></div>' + kick + '</div>';
+    }).join('');
+
+    // 大廳控制
+    var inLobby = state.status === 'lobby';
+    $('hostLobbyControls').classList.toggle('hidden', !(inLobby && meIsHost));
+    $('waitHostHint').classList.toggle('hidden', !(inLobby && !meIsHost));
+    if (inLobby && meIsHost) {
+      var enough = state.players.length >= 2;
+      $('startBtn').disabled = !enough;
+      $('startHint').textContent = enough
+        ? '人到齊就按開始（' + state.players.length + ' 人）'
+        : '至少要 2 人才能開始，先把房號分享給朋友';
+    }
+    $('hostDanger').classList.toggle('hidden', !(meIsHost && state.status !== 'closed'));
+
+    // 遊戲區
+    var playing = state.status === 'playing';
+    $('gameCard').classList.toggle('hidden', !playing);
+    if (playing) {
+      $('gameTitle').textContent = '🎲 第 ' + state.round + ' 局（全場 ' + state.totalDice + ' 顆）';
+      $('myDice').innerHTML = state.myDice.map(function (d) { return dieHtml(d, ''); }).join('');
+      var bid = state.currentBid;
+      $('bidBanner').innerHTML = bid
+        ? '<div class="who">目前喊價</div><div class="big">' + bid.qty + ' 個 ' + bid.face + '</div>' +
+          '<div class="who">' + esc(bid.name) + ' 喊的' +
+          (state.wildEffective && bid.face !== 1 ? '（1 點萬用也算）' : '') + '</div>'
+        : '<div class="who">還沒有人喊價</div><div class="big">—</div>';
+      var myTurn = state.me && state.turnPlayerId === state.me.id;
+      var hint = $('turnHint');
+      hint.textContent = myTurn ? '👉 輪到你！喊價或開上一手' : '⏳ 輪到 ' + (state.turnPlayerName || '') + '…';
+      hint.className = 'turn-hint' + (myTurn ? ' mine' : '');
+      $('bidControls').classList.toggle('hidden', !myTurn);
+      if (myTurn) {
+        var key = state.round + ':' + (bid ? bid.qty + 'x' + bid.face + ':' + bid.playerId : 'first');
+        if (key !== lastBidKey) { // 新的一手：自動帶最小合法喊價
+          lastBidKey = key;
+          var m = minLegalBid();
+          bidQty = m.qty; bidFace = m.face;
+        }
+        renderBidControls();
+      }
+      $('challengeBtn').disabled = !bid;
+      $('challengeBtn').textContent = bid
+        ? '🔥 開！抓 ' + bid.name + ' 吹牛' : '🔥 開！（還沒人喊價）';
+    }
+
+    // 開牌區
+    var revealed = state.status === 'revealed' && state.lastResult;
+    $('revealCard').classList.toggle('hidden', !revealed);
+    if (revealed) {
+      var r = state.lastResult;
+      $('resultBig').innerHTML =
+        '喊 ' + r.bid.qty + ' 個 ' + r.bid.face + '，實際 <span class="' +
+        (r.caught ? 'lose' : 'win') + '">' + r.actual + ' 個</span><br>' +
+        (r.caught ? '🎯 ' + esc(r.challengerName) + ' 抓到吹牛！' : '😎 ' + esc(r.bidderName) + ' 沒吹牛！') +
+        '<br><span class="win">' + esc(r.winnerName) + ' +2 分</span>・' +
+        '<span class="lose">' + esc(r.loserName) + ' -1 分</span>';
+      $('revealList').innerHTML = r.diceByPlayer.map(function (p) {
+        return '<div class="reveal-player"><div class="name">' + esc(p.name) + '</div>' +
+          '<div class="dice-row">' + p.dice.map(function (d) {
+            var hit = d === r.bid.face || (r.wildEffective && r.bid.face !== 1 && d === 1);
+            return dieHtml(d, 'small' + (hit ? ' gold-die' : ''));
+          }).join('') + '</div></div>';
+      }).join('') + '<p class="muted center">金色骰子是算進實際數量的' +
+        (r.zhai ? '（本局已齋，1 不算）' : '') + '</p>';
+      $('hostNextControls').classList.toggle('hidden', !meIsHost);
+      $('waitNextHint').classList.toggle('hidden', !!meIsHost);
+      if (lastStatus !== 'revealed') loadLeaderboard();
+    }
+
+    // 喊價紀錄
+    var hasBids = state.bids && state.bids.length > 0;
+    $('historyCard').classList.toggle('hidden', !hasBids);
+    if (hasBids) {
+      $('bidHistory').innerHTML = state.bids.map(function (b, i) {
+        var latest = i === state.bids.length - 1;
+        return '<div class="' + (latest ? 'latest' : '') + '">' + (i + 1) + '. ' +
+          esc(b.name) + ' 喊 ' + b.qty + ' 個 ' + b.face + (latest ? ' ← 目前' : '') + '</div>';
+      }).join('');
+      var hist = $('bidHistory');
+      hist.scrollTop = hist.scrollHeight;
+    }
+
+    // 房內積分榜
+    var roomBoard = state.players.slice().sort(function (x, y) {
+      return y.score - x.score || y.wins - x.wins || y.caught - x.caught;
+    }).map(function (p) {
+      return { name: p.name, games: p.wins + p.losses, wins: p.wins,
+               losses: p.losses, caught: p.caught, score: p.score };
+    });
+    $('roomBoard').innerHTML = boardHtml(roomBoard, '還沒有成績');
+
+    lastStatus = state.status;
+
+    if (state.status === 'closed') {
+      stopPolling();
+      clearSession();
+      toast('房主已關閉房間');
+      setTimeout(showEntry, 1200);
+    }
+  }
+
+  function renderBidControls() {
+    $('qtyNum').textContent = bidQty;
+    $('facePick').innerHTML = [1, 2, 3, 4, 5, 6].map(function (f) {
+      return '<span data-face="' + f + '">' + dieHtml(f, f === bidFace ? 'on' : '') + '</span>';
+    }).join('');
+    var problem = bidProblem(bidQty, bidFace);
+    var hint = $('legalHint');
+    hint.textContent = problem || ('✅ 可以喊 ' + bidQty + ' 個 ' + bidFace +
+      (bidFace === 1 && state.settings.wildOnes && !state.zhai ? '（喊 1 會變齋，1 不再萬用）' : ''));
+    hint.className = 'legal-hint ' + (problem ? 'bad' : 'ok');
+    $('bidBtn').disabled = !!problem || busy;
+    $('bidBtn').textContent = '📣 喊 ' + bidQty + ' 個 ' + bidFace;
+  }
+
+  function showEntry() {
+    state = null;
+    $('roomView').classList.add('hidden');
+    $('entryView').classList.remove('hidden');
+    loadLeaderboard();
+  }
+
+  // ---------------------------------------------------------- session 與輪詢
+  function saveSession() {
+    try { localStorage.setItem(LS_SESSION, JSON.stringify(session)); } catch (e) {}
+  }
+  function clearSession() {
+    session = null;
+    try { localStorage.removeItem(LS_SESSION); } catch (e) {}
+  }
+  function enterRoom(res, name) {
+    session = { roomId: res.roomId, playerId: res.playerId, token: res.token, name: name };
+    saveSession();
+    try { localStorage.setItem(LS_NICK, name); } catch (e) {}
+    lastBidKey = '';
+    applyState(res.state);
+    startPolling();
+    loadLeaderboard();
+    var url = new URL(location.href);
+    url.searchParams.set('room', res.roomId);
+    history.replaceState(null, '', url.toString());
+  }
+
+  function poll() {
+    if (!session || document.hidden) return;
+    api(authData('getState')).then(function (res) {
+      if (session) applyState(res.state);
+    }).catch(function (err) {
+      // 被請出／房間不存在／身分失效 → 回入口；一般網路錯誤先不吵
+      if (/不在這個房間|找不到|驗證失敗/.test(err.message)) {
+        stopPolling();
+        clearSession();
+        toast(err.message);
+        showEntry();
+      }
+    });
+  }
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(poll, 2000);
+  }
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function shareLink() {
+    var url = new URL(location.href);
+    url.searchParams.set('room', session.roomId);
+    if (params.get('api')) url.searchParams.set('api', params.get('api'));
+    return url.toString();
+  }
+
+  // ---------------------------------------------------------- 事件綁定
+  function nickname() {
+    var name = $('nickname').value.trim();
+    if (!name) { toast('先輸入暱稱'); $('nickname').focus(); return null; }
+    return name;
+  }
+
+  $('diceSeg').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-dice]');
+    if (!btn) return;
+    diceChoice = Number(btn.dataset.dice);
+    Array.prototype.forEach.call($('diceSeg').children, function (b) {
+      b.classList.toggle('on', Number(b.dataset.dice) === diceChoice);
+    });
+  });
+
+  $('createBtn').addEventListener('click', function () {
+    var name = nickname();
+    if (!name || busy) return;
+    busy = true;
+    api({ action: 'createRoom', name: name, dicePerPlayer: diceChoice,
+          wildOnes: $('wildOnes').checked })
+      .then(function (res) { busy = false; enterRoom(res, name); })
+      .catch(function (err) { busy = false; toast(err.message); });
+  });
+
+  $('joinBtn').addEventListener('click', function () {
+    var name = nickname();
+    if (!name || busy) return;
+    var code = $('joinCode').value.trim().toUpperCase();
+    if (code.length !== 6) { toast('房號是 6 碼，請確認'); $('joinCode').focus(); return; }
+    busy = true;
+    api({ action: 'joinRoom', roomId: code, name: name })
+      .then(function (res) { busy = false; enterRoom(res, name); })
+      .catch(function (err) { busy = false; toast(err.message); });
+  });
+  $('joinCode').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('joinBtn').click();
+  });
+
+  $('refreshBoardBtn').addEventListener('click', loadLeaderboard);
+
+  $('copyLinkBtn').addEventListener('click', function () {
+    var link = shareLink();
+    function done() { toast('邀請連結已複製，貼給朋友就能加入'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { window.prompt('複製這個連結：', link); });
+    } else {
+      window.prompt('複製這個連結：', link);
+    }
+  });
+
+  $('leaveBtn').addEventListener('click', function () {
+    if (!session) return;
+    var warn = state && state.status === 'playing'
+      ? '遊戲進行中離開，這一局會作廢。確定要離開？' : '確定要離開房間？';
+    if (!window.confirm(warn)) return;
+    var s = session;
+    stopPolling();
+    api({ action: 'leaveRoom', roomId: s.roomId, playerId: s.playerId, token: s.token })
+      .catch(function () {})
+      .then(function () {
+        clearSession();
+        var url = new URL(location.href);
+        url.searchParams.delete('room');
+        history.replaceState(null, '', url.toString());
+        showEntry();
+        toast('已離開房間');
+      });
+  });
+
+  $('startBtn').addEventListener('click', function () { act('startRound'); });
+  $('nextBtn').addEventListener('click', function () { act('nextRound'); });
+  $('closeRoomBtn').addEventListener('click', function () {
+    if (window.confirm('關閉房間後所有人都會離開，確定嗎？')) act('closeRoom');
+  });
+
+  $('playerList').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-kick]');
+    if (!btn) return;
+    if (window.confirm('把「' + btn.dataset.name + '」請出房間？' +
+        (state.status === 'playing' ? '（遊戲中請人，這一局會作廢）' : ''))) {
+      act('kickPlayer', { targetId: btn.dataset.kick });
+    }
+  });
+
+  $('qtyMinus').addEventListener('click', function () {
+    bidQty = Math.max(1, bidQty - 1); renderBidControls();
+  });
+  $('qtyPlus').addEventListener('click', function () {
+    bidQty = Math.min(state ? state.totalDice : 40, bidQty + 1); renderBidControls();
+  });
+  $('facePick').addEventListener('click', function (e) {
+    var span = e.target.closest('[data-face]');
+    if (!span) return;
+    bidFace = Number(span.dataset.face);
+    renderBidControls();
+  });
+
+  $('bidBtn').addEventListener('click', function () {
+    var problem = bidProblem(bidQty, bidFace);
+    if (problem) { toast(problem); return; }
+    act('bid', { qty: bidQty, face: bidFace });
+  });
+
+  $('challengeBtn').addEventListener('click', function () {
+    if (!state || !state.currentBid) return;
+    var bid = state.currentBid;
+    if (window.confirm('開！' + bid.name + ' 喊 ' + bid.qty + ' 個 ' + bid.face +
+        '，確定要抓他吹牛？')) {
+      act('challenge');
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && session) poll();
+  });
+
+  // ---------------------------------------------------------- 初始化
+  if (!API_URL) {
+    $('backendWarn').classList.remove('hidden');
+    $('createBtn').disabled = true;
+    $('joinBtn').disabled = true;
+  }
+
+  try {
+    var savedNick = localStorage.getItem(LS_NICK);
+    if (savedNick) $('nickname').value = savedNick;
+  } catch (e) {}
+
+  var roomParam = (params.get('room') || '').trim().toUpperCase();
+  if (roomParam) $('joinCode').value = roomParam;
+
+  // 重新整理回到房間
+  var restored = null;
+  try { restored = JSON.parse(localStorage.getItem(LS_SESSION) || 'null'); } catch (e) {}
+  if (restored && restored.roomId && restored.playerId && restored.token && API_URL &&
+      (!roomParam || roomParam === restored.roomId)) {
+    session = restored;
+    api(authData('getState')).then(function (res) {
+      if (res.state.status === 'closed') throw new Error('房間已關閉');
+      applyState(res.state);
+      startPolling();
+      loadLeaderboard();
+      toast('已回到房間 ' + session.roomId);
+    }).catch(function () {
+      clearSession();
+      showEntry();
+    });
+  } else {
+    if (restored && roomParam && roomParam !== restored.roomId) {
+      // 點了別人的邀請連結：保留暱稱、帶入新房號，不自動進舊房
+    }
+    showEntry();
+  }
+})();
+</script>
+</body>
+</html>
