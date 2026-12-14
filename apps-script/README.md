@@ -49,3 +49,13 @@ index.html?api=https://script.google.com/macros/s/…/exec
 - 玩家 token 只以 SHA-256 hash 存進房間 JSON，試算表裡看不到明文。
 - 「房間」分頁的 JSON 不要手動改，改壞了該房會開不起來（重新開房即可）。
 - 關閉的房間會以 `closed` 狀態留在「房間」分頁，列數太多時可手動刪舊列（不要刪表頭）。
+
+## 重要：授權範圍（2026-12-14 實測）
+
+部署網頁應用程式時，Google 不一定會跳出試算表授權，部署後呼叫
+`SpreadsheetApp.getActiveSpreadsheet()` 會報無權限。解法：在專案設定開啟
+「在編輯器中顯示 appsscript.json 資訊清單檔案」，把本資料夾的
+`appsscript.json` 內容貼上（重點是 `oauthScopes` 含
+`https://www.googleapis.com/auth/spreadsheets.currentonly`），然後在編輯器
+執行一次任一函式觸發授權流程（選帳號 → 進階 → 前往專案 → 允許），
+再把部署更新為新版本（網址不變）。
